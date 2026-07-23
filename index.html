@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel B2B - 閰掑簵棰勮骞冲彴</title>
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex; justify-content: center; align-items: center;
+        min-height: 100vh; margin: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+    }
+    .container { text-align: center; padding: 40px; }
+    .loader {
+        width: 48px; height: 48px;
+        border: 4px solid rgba(255,255,255,0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    h1 { font-size: 24px; margin: 10px 0; }
+    p { opacity: 0.8; font-size: 14px; }
+    .error {
+        margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.15);
+        border-radius: 8px; display: none;
+    }
+    .error a { color: #ffd700; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="loader"></div>
+    <h1>Hotel B2B 閰掑簵棰勮骞冲彴</h1>
+    <p>姝ｅ湪杩炴帴鏈嶅姟鍣?..</p>
+    <div class="error" id="error">
+        <p>鏃犳硶杩炴帴鍒版湇鍔″櫒锛岃绋嶅悗鍐嶈瘯銆?/p>
+        <p><a href="http://7988a45e605b44caa28a0649ca57e236.codebuddy.cloudstudio.run">鐩存帴璁块棶</a></p>
+    </div>
+</div>
+<script>
+fetch("https://gist.githubusercontent.com/onetour/976363885848a6ae5cef8fd9de42bf50/raw/redirect.json")
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.url) {
+            window.location.href = d.url;
+        } else {
+            document.getElementById("error").style.display = "block";
+        }
+    })
+    .catch(function() {
+        document.getElementById("error").style.display = "block";
+    });
+</script>
+</body>
+</html>
