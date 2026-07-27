@@ -1,5 +1,5 @@
 /* ========== Vue 应用 ========== */
-const API = 'https://b15c44f54c30403b963f17f3ca7fb1de.codebuddy.cloudstudio.run';
+const API = 'https://dec224f6667849679fefec684292b18c.codebuddy.cloudstudio.run';
 
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
