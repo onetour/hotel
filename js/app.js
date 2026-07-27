@@ -111,6 +111,8 @@ const app = createApp({
     const loginLoading = ref(false);
     const regForm = reactive({ username:'', password:'', confirmPwd:'', nickname:'', phone:'' });
     const regLoading = ref(false);
+    const forgotForm = reactive({ username:'', phone:'', newPassword:'', confirmPwd:'' });
+    const forgotLoading = ref(false);
 
     /* ---- API ---- */
     function authHeaders() {
@@ -277,6 +279,32 @@ const app = createApp({
       regLoading.value = false;
     }
 
+    /* ---- 忘记密码 ---- */
+    async function doForgotPassword() {
+      if (!forgotForm.username || forgotForm.username.length < 3) { ElementPlus.ElMessage.warning('请输入正确的用户名'); return; }
+      if (!forgotForm.phone) { ElementPlus.ElMessage.warning('请输入注册时的手机号'); return; }
+      if (!forgotForm.newPassword || forgotForm.newPassword.length < 6) { ElementPlus.ElMessage.warning('新密码至少6个字符'); return; }
+      if (forgotForm.newPassword !== forgotForm.confirmPwd) { ElementPlus.ElMessage.warning('两次密码输入不一致'); return; }
+      forgotLoading.value = true;
+      try {
+        const r = await fetch(API+'/api/auth/reset-password', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ username: forgotForm.username, phone: forgotForm.phone, newPassword: forgotForm.newPassword })
+        }).then(r=>r.json());
+        if (r.code === 200) {
+          ElementPlus.ElMessage.success(r.msg || '密码重置成功');
+          // 切换到登录页并回填用户名
+          authMode.value = 'login';
+          loginForm.username = forgotForm.username;
+          // 清空忘记密码表单
+          Object.assign(forgotForm, { username:'', phone:'', newPassword:'', confirmPwd:'' });
+        } else {
+          ElementPlus.ElMessage.error(r?.msg || '重置失败');
+        }
+      } catch(e) { ElementPlus.ElMessage.error('网络错误'); }
+      forgotLoading.value = false;
+    }
+
     /* ---- 辅助 ---- */
     function goHome() { page.value = 'home'; }
 
@@ -341,8 +369,9 @@ const app = createApp({
       bookingHotel, bookingRoom, bookingQty, bkMin, bookingForm, submitting,
       ordersLoading, orders, statusMap,
       showLogin, authMode, loginForm, loginLoading, regForm, regLoading,
+      forgotForm, forgotLoading,
       goHome, doSearch, viewHotel, bookRoom, calcNights, submitBooking,
-      loadOrders, doLogin, doRegister, logout, hotelGradient, hotelMaxMinRooms,
+      loadOrders, doLogin, doRegister, doForgotPassword, logout, hotelGradient, hotelMaxMinRooms,
     };
   }
 });
