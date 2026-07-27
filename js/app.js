@@ -1,5 +1,5 @@
 /* ========== Vue 应用 ========== */
-const API = ''; // 同域请求，支持 localhost 和局域网 IP
+const API = 'https://fa1ed5d452aa4c5f8ec303173c3823cd.codebuddy.cloudstudio.run';
 
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
@@ -22,15 +22,17 @@ const app = createApp({
     /* ---- 热门目的地 ---- */
     const destinations = [
       { name:'迪拜', count:4, icon:'🕌', gradient:'linear-gradient(135deg,#f5a623,#f76b1c)' },
-      { name:'阿布扎比', count:1, icon:'🏰', gradient:'linear-gradient(135deg,#667eea,#764ba2)' },
+      { name:'阿布扎比', count:2, icon:'🏰', gradient:'linear-gradient(135deg,#667eea,#764ba2)' },
       { name:'撒马尔罕', count:8, icon:'🕌', gradient:'linear-gradient(135deg,#4facfe,#00f2fe)' },
       { name:'安塔利亚', count:1, icon:'🏖️', gradient:'linear-gradient(135deg,#43e97b,#38f9d7)' },
-      { name:'博德鲁姆', count:2, icon:'⛵', gradient:'linear-gradient(135deg,#fa709a,#fee140)' },
-      { name:'马赛马拉', count:1, icon:'🦁', gradient:'linear-gradient(135deg,#f093fb,#f5576c)' },
+      { name:'马赛马拉', count:2, icon:'🦁', gradient:'linear-gradient(135deg,#f093fb,#f5576c)' },
+      { name:'广州', count:1, icon:'✈️', gradient:'linear-gradient(135deg,#fa709a,#fee140)' },
+      { name:'第比利斯', count:1, icon:'🏛️', gradient:'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
+      { name:'内罗毕', count:2, icon:'🦒', gradient:'linear-gradient(135deg,#0ba360,#3cba92)' },
     ];
 
     /* ---- 城市联想 ---- */
-    const cities = ['迪拜','阿布扎比','撒马尔罕','安塔利亚','博德鲁姆','马赛马拉','伊斯坦布尔','内罗毕','蒙巴萨'];
+    const cities = ['迪拜','阿布扎比','撒马尔罕','安塔利亚','马赛马拉','伊斯坦布尔','内罗毕','蒙巴萨','广州','第比利斯'];
     const suggestCities = computed(() => {
       if (!s.keyword) return [];
       return cities.filter(c => c.includes(s.keyword));
@@ -50,6 +52,7 @@ const app = createApp({
     const searchResults = ref([]);
     const f = reactive({ stars:[], source:'', priceMin:null, priceMax:null, cities:[], roomType:'' });
     const sortBy = ref('default');
+    const searchSuggestDestinations = ['迪拜','内罗毕','第比利斯','广州'];
 
     const filterCities = computed(() => {
       const set = new Set();
@@ -80,6 +83,7 @@ const app = createApp({
 
     function clearFilters() {
       f.stars = []; f.source = ''; f.priceMin = null; f.priceMax = null; f.cities = []; f.roomType = '';
+      sortBy.value = 'default'; s.keyword = ''; doSearch();
     }
 
     /* ---- 酒店详情 ---- */
@@ -315,7 +319,7 @@ const app = createApp({
       try {
         const r = await apiGet('/api/hotels/search/prices', { date: today, source: 'direct' });
         if (r && r.data && r.data.hotels) {
-          featuredHotels.value = r.data.hotels.slice(0, 8).map(h => ({
+          featuredHotels.value = r.data.hotels.map(h => ({
             ...h, min_price: minPrice(h), min_rooms: hotelMaxMinRooms(h)
           }));
         }
@@ -332,7 +336,7 @@ const app = createApp({
       s, showGuests, suggestCities, destinations, featuredHotels,
       homeTab, groupFeatured, individualFeatured,
       searchLoading, searchResults, f, filterCities, filteredResults, sortedResults,
-      sortBy, clearFilters,
+      sortBy, clearFilters, searchSuggestDestinations,
       detailLoading, hotel, detailDate,
       bookingHotel, bookingRoom, bookingQty, bkMin, bookingForm, submitting,
       ordersLoading, orders, statusMap,
