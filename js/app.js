@@ -1,5 +1,17 @@
 /* ========== Vue 应用 ========== */
-const API = 'https://dec224f6667849679fefec684292b18c.codebuddy.cloudstudio.run';
+// API 地址动态获取：优先从 Gist redirect.json 读取（CloudStudio 实例重建后自动更新），
+// 读取失败时回退到当前已知实例，保证前端始终可用。
+const GIST_REDIRECT = 'https://gist.githubusercontent.com/onetour/976363885848a6ae5cef8fd9de42bf50/raw/redirect.json';
+// 回退为空 = 同源相对路径：当前端由同一 CloudStudio 实例托管时，API 与页面同域，无需外部地址
+const API_FALLBACK = '';
+let API = API_FALLBACK;
+async function resolveApi() {
+  try {
+    const r = await fetch(GIST_REDIRECT, { cache: 'no-store' });
+    const d = await r.json();
+    if (d && d.url) API = String(d.url).replace(/\/+$/, '');
+  } catch (e) { /* 网络异常时使用回退地址 */ }
+}
 
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
@@ -21,18 +33,16 @@ const app = createApp({
 
     /* ---- 热门目的地 ---- */
     const destinations = [
-      { name:'迪拜', count:4, icon:'🕌', gradient:'linear-gradient(135deg,#f5a623,#f76b1c)' },
-      { name:'阿布扎比', count:2, icon:'🏰', gradient:'linear-gradient(135deg,#667eea,#764ba2)' },
+      { name:'迪拜', count:9, icon:'🕌', gradient:'linear-gradient(135deg,#f5a623,#f76b1c)' },
+      { name:'阿布扎比', count:4, icon:'🏰', gradient:'linear-gradient(135deg,#667eea,#764ba2)' },
       { name:'撒马尔罕', count:8, icon:'🕌', gradient:'linear-gradient(135deg,#4facfe,#00f2fe)' },
       { name:'安塔利亚', count:1, icon:'🏖️', gradient:'linear-gradient(135deg,#43e97b,#38f9d7)' },
-      { name:'马赛马拉', count:2, icon:'🦁', gradient:'linear-gradient(135deg,#f093fb,#f5576c)' },
-      { name:'广州', count:1, icon:'✈️', gradient:'linear-gradient(135deg,#fa709a,#fee140)' },
-      { name:'第比利斯', count:1, icon:'🏛️', gradient:'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
-      { name:'内罗毕', count:2, icon:'🦒', gradient:'linear-gradient(135deg,#0ba360,#3cba92)' },
+      { name:'博德鲁姆', count:1, icon:'⛵', gradient:'linear-gradient(135deg,#fa709a,#fee140)' },
+      { name:'马塞马拉', count:1, icon:'🦁', gradient:'linear-gradient(135deg,#f093fb,#f5576c)' },
     ];
 
     /* ---- 城市联想 ---- */
-    const cities = ['迪拜','阿布扎比','撒马尔罕','安塔利亚','马赛马拉','伊斯坦布尔','内罗毕','蒙巴萨','广州','第比利斯'];
+    const cities = ['迪拜','阿布扎比','撒马尔罕','安塔利亚','博德鲁姆','马塞马拉','伊斯坦布尔','内罗毕','蒙巴萨'];
     const suggestCities = computed(() => {
       if (!s.keyword) return [];
       return cities.filter(c => c.includes(s.keyword));
@@ -52,7 +62,6 @@ const app = createApp({
     const searchResults = ref([]);
     const f = reactive({ stars:[], source:'', priceMin:null, priceMax:null, cities:[], roomType:'' });
     const sortBy = ref('default');
-    const searchSuggestDestinations = ['迪拜','内罗毕','第比利斯','广州'];
 
     const filterCities = computed(() => {
       const set = new Set();
@@ -83,7 +92,6 @@ const app = createApp({
 
     function clearFilters() {
       f.stars = []; f.source = ''; f.priceMin = null; f.priceMax = null; f.cities = []; f.roomType = '';
-      sortBy.value = 'default'; s.keyword = ''; doSearch();
     }
 
     /* ---- 酒店详情 ---- */
@@ -111,8 +119,6 @@ const app = createApp({
     const loginLoading = ref(false);
     const regForm = reactive({ username:'', password:'', confirmPwd:'', nickname:'', phone:'' });
     const regLoading = ref(false);
-    const forgotForm = reactive({ username:'', phone:'', newPassword:'', confirmPwd:'' });
-    const forgotLoading = ref(false);
 
     /* ---- API ---- */
     function authHeaders() {
@@ -279,32 +285,6 @@ const app = createApp({
       regLoading.value = false;
     }
 
-    /* ---- 忘记密码 ---- */
-    async function doForgotPassword() {
-      if (!forgotForm.username || forgotForm.username.length < 3) { ElementPlus.ElMessage.warning('请输入正确的用户名'); return; }
-      if (!forgotForm.phone) { ElementPlus.ElMessage.warning('请输入注册时的手机号'); return; }
-      if (!forgotForm.newPassword || forgotForm.newPassword.length < 6) { ElementPlus.ElMessage.warning('新密码至少6个字符'); return; }
-      if (forgotForm.newPassword !== forgotForm.confirmPwd) { ElementPlus.ElMessage.warning('两次密码输入不一致'); return; }
-      forgotLoading.value = true;
-      try {
-        const r = await fetch(API+'/api/auth/reset-password', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ username: forgotForm.username, phone: forgotForm.phone, newPassword: forgotForm.newPassword })
-        }).then(r=>r.json());
-        if (r.code === 200) {
-          ElementPlus.ElMessage.success(r.msg || '密码重置成功');
-          // 切换到登录页并回填用户名
-          authMode.value = 'login';
-          loginForm.username = forgotForm.username;
-          // 清空忘记密码表单
-          Object.assign(forgotForm, { username:'', phone:'', newPassword:'', confirmPwd:'' });
-        } else {
-          ElementPlus.ElMessage.error(r?.msg || '重置失败');
-        }
-      } catch(e) { ElementPlus.ElMessage.error('网络错误'); }
-      forgotLoading.value = false;
-    }
-
     /* ---- 辅助 ---- */
     function goHome() { page.value = 'home'; }
 
@@ -336,18 +316,21 @@ const app = createApp({
 
     /* ---- 初始化 ---- */
     onMounted(async () => {
-      // 加载个人信息
+      // 先确定 API 地址（从 Gist 读取，失败用回退地址），再加载酒店
+      await resolveApi();
+      // 立即加载所有酒店到搜索结果
+      doSearch();
+      // 并行动作：加载个人信息和推荐酒店
       if (token.value) {
         try {
           const r = await apiGet('/api/auth/me');
           if (r && r.data) user.value = r.data;
         } catch(e) {}
       }
-      // 加载推荐酒店
       try {
-        const r = await apiGet('/api/hotels/search/prices', { date: today, source: 'direct' });
+        const r = await apiGet('/api/hotels/search/prices', { date: today });
         if (r && r.data && r.data.hotels) {
-          featuredHotels.value = r.data.hotels.map(h => ({
+          featuredHotels.value = r.data.hotels.slice(0, 8).map(h => ({
             ...h, min_price: minPrice(h), min_rooms: hotelMaxMinRooms(h)
           }));
         }
@@ -364,14 +347,13 @@ const app = createApp({
       s, showGuests, suggestCities, destinations, featuredHotels,
       homeTab, groupFeatured, individualFeatured,
       searchLoading, searchResults, f, filterCities, filteredResults, sortedResults,
-      sortBy, clearFilters, searchSuggestDestinations,
+      sortBy, clearFilters,
       detailLoading, hotel, detailDate,
       bookingHotel, bookingRoom, bookingQty, bkMin, bookingForm, submitting,
       ordersLoading, orders, statusMap,
       showLogin, authMode, loginForm, loginLoading, regForm, regLoading,
-      forgotForm, forgotLoading,
       goHome, doSearch, viewHotel, bookRoom, calcNights, submitBooking,
-      loadOrders, doLogin, doRegister, doForgotPassword, logout, hotelGradient, hotelMaxMinRooms,
+      loadOrders, doLogin, doRegister, logout, hotelGradient, hotelMaxMinRooms,
     };
   }
 });
