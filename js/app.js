@@ -9,7 +9,8 @@ async function resolveApi() {
   try {
     const r = await fetch(GIST_REDIRECT, { cache: 'no-store' });
     const d = await r.json();
-    if (d && d.url) API = String(d.url).replace(/\/+$/, '');
+    const apiUrl = d && (d.api || d.url);
+    if (apiUrl) API = String(apiUrl).replace(/\/+$/, '');
   } catch (e) { /* 网络异常时使用回退地址 */ }
 }
 
